@@ -327,7 +327,11 @@ public final class MainActivity extends Activity {
                     RootAccess.fdtBlobCommand(), 15000, 8 * 1024 * 1024);
             if (blob.status == RootAccess.Status.OK && blob.data.length >= 40) {
                 String parsed = DeviceTreeParser.parse(blob.data);
-                if (parsed.startsWith("# Parsed FDT structure")) resultText = parsed;
+                if (parsed.startsWith("# Parsed FDT structure")) {
+                    resultText = parsed;
+                    model = extractFdtProperty(parsed, "/model = ");
+                    compatible = extractFdtProperty(parsed, "/compatible = ");
+                }
             }
             String model = "";
             String compatible = "";
@@ -343,7 +347,7 @@ public final class MainActivity extends Activity {
                             + "FDT: " + blob.message + "\nDevice Tree: " + tree.message;
                 }
             }
-            final String display = resultText;
+            final String display = limitScreenText(resultText, 240000);
             final String displayModel = model;
             final String displayCompatible = compatible;
             runOnUiThread(() -> {
@@ -361,6 +365,21 @@ public final class MainActivity extends Activity {
             if (line.startsWith(prefix)) return line.substring(prefix.length()).trim();
         }
         return "";
+    }
+
+    private String extractFdtProperty(String parsed, String prefix) {
+        for (String line : parsed.split("\\r?\\n")) {
+            int index = line.indexOf(prefix);
+            if (index >= 0) return line.substring(index + prefix.length()).trim().replace("|", " ");
+        }
+        return "";
+    }
+
+    private String limitScreenText(String value, int maxChars) {
+        if (value == null) return "";
+        if (value.length() <= maxChars) return value;
+        return value.substring(0, maxChars) + "\\n\\n[DISPLAY LIMIT: remaining "
+                + (value.length() - maxChars) + " characters are retained in the ZIP export.]";
     }
 
     private void beginScreen(String name, String title) {
@@ -428,7 +447,7 @@ public final class MainActivity extends Activity {
 
         if (currentScreen.equals("home")) {
             ImageView icon = new ImageView(this);
-            icon.setImageResource(R.mipmap.ic_launcher);
+            icon.setImageResource(R.drawable.portcollector_icon);
             bar.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
         }
         LinearLayout labels = new LinearLayout(this);
