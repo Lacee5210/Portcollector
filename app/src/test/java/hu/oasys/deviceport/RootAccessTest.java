@@ -30,7 +30,8 @@ public class RootAccessTest {
     @Test
     public void privilegedCommandsIncludeAllExpectedDataSources() {
         assertTrue(RootAccess.driverInventoryCommand().contains("/proc/modules"));
-        assertTrue(RootAccess.driverInventoryCommand().contains("/sys/bus/platform"));
+        assertTrue(RootAccess.driverInventoryCommand().contains("base=/sys/bus/$bus"));
+        assertTrue(RootAccess.driverInventoryCommand().contains("platform i2c spi usb mmc"));
         assertTrue(RootAccess.driverInventoryCommand().contains("OF_COMPATIBLE"));
         assertTrue(RootAccess.deviceTreeInventoryCommand().contains("/proc/device-tree"));
         assertTrue(RootAccess.liveMetricsCommand().contains("thermal_zone"));

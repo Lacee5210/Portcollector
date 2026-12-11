@@ -11,8 +11,8 @@ public class DeviceTreeParserTest {
     @Test
     public void parsesRootLevelModelAndCompatibleProperties() {
         String parsed = DeviceTreeParser.parse(sampleFdt());
-        assertTrue(parsed, parsed.contains("/model = " + '"' + "Demo Board" + '"'));
-        assertTrue(parsed, parsed.contains("/compatible = " + '"' + "vendor,board" + '"'));
+        assertTrue(parsed, parsed.contains("/model = " + '"' + "Demo Board|" + '"'));
+        assertTrue(parsed, parsed.contains("/compatible = " + '"' + "vendor,board|" + '"'));
     }
 
     @Test
