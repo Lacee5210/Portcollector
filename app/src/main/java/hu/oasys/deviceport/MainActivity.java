@@ -281,7 +281,7 @@ public final class MainActivity extends Activity {
 
         if (currentScreen.equals("home")) {
             ImageView icon = new ImageView(this);
-            icon.setImageResource(R.mipmap.ic_launcher);
+            icon.setImageResource(R.drawable.portcollector_logo);
             bar.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
         }
         LinearLayout labels = new LinearLayout(this);
@@ -307,6 +307,14 @@ public final class MainActivity extends Activity {
 
     private void showHome() {
         beginScreen("home", "OASYS PortCollector");
+        ImageView brandLogo = new ImageView(this);
+        brandLogo.setImageResource(R.drawable.portcollector_logo);
+        brandLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brandLogo.setContentDescription("OASYS PortCollector");
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(-1, dp(178));
+        logoParams.bottomMargin = dp(8);
+        page.addView(brandLogo, logoParams);
+
         addSection("DEVICE LINK", "ESZKÖZKAPCSOLAT");
         LinearLayout hero = panel();
         hero.setGravity(Gravity.CENTER_VERTICAL);
