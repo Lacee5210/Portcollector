@@ -1,11 +1,15 @@
-# OASYS PortCollector v0.3.2
+# OASYS PortCollector v0.3.3
 
 ## Fixes and changes
-- Fixed false root-inventory failures caused by optional sysfs reads returning non-zero as the last shell expression.
-- Replaced the root-enabled Drivers screen's non-root-only restricted cards with a root-verified live inventory.
-- Added loaded modules, registered driver lists, device bindings, modalias values and Device Tree compatible values.
-- Added root-readable boot command line, bootconfig and kernel version.
-- Added binary FDT read/parse with a live procfs/sysfs Device Tree property fallback.
-- Added root-backed GPU, thermal and CPU-frequency telemetry when exposed by the vendor kernel.
-- Added more space above the toolbar to keep app content below device-level diagnostic overlays.
-- Uses the exact supplied PortCollector image in both README and Android launcher icon; no vector redraw is used.
+- Fix Android resource linking by referencing the existing valid launcher mipmap resource instead of the missing drawable resource.
+- Preserve the root-verified, read-only module, bus, driver, thermal, power and live telemetry inventory from v0.3.2.
+- Correct FDT root-node path formatting so root-level `model` and `compatible` values are extracted correctly.
+- Add a synthetic FDT unit test for root-level properties and malformed input.
+- Increase the content inset on known older MediaTek/Ulefone devices so the toolbar avoids overlap with the vendor diagnostic overlay. The system overlay itself is not hidden or modified.
+
+## Artwork
+- The original owner-supplied artwork is still pending binary integration into the Android resources and README. This build retains the repository's existing launcher image temporarily; it does not claim that the uploaded original has already been applied.
+
+## Validation
+- Automated unit tests and APK assembly must pass in GitHub Actions before release publication.
+- The APK is a debug-signed test build. Physical-device validation with Magisk/KernelSU and the Ulefone Armor 8 vendor kernel is still required.

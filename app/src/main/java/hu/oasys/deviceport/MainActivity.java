@@ -323,6 +323,8 @@ public final class MainActivity extends Activity {
         rootTreeView.setText("Root UID 0 igazolva. Aktív Device Tree / FDT keresése…");
         executor.execute(() -> {
             String resultText = "";
+            String model = "";
+            String compatible = "";
             RootAccess.Result blob = RootAccess.runReadOnlyBinary(
                     RootAccess.fdtBlobCommand(), 15000, 8 * 1024 * 1024);
             if (blob.status == RootAccess.Status.OK && blob.data.length >= 40) {
@@ -333,8 +335,6 @@ public final class MainActivity extends Activity {
                     compatible = extractFdtProperty(parsed, "/compatible = ");
                 }
             }
-            String model = "";
-            String compatible = "";
             if (resultText.isEmpty()) {
                 RootAccess.Result tree = RootAccess.runReadOnly(
                         RootAccess.deviceTreeInventoryCommand(), 25000, 2 * 1024 * 1024);
@@ -408,7 +408,7 @@ public final class MainActivity extends Activity {
             }
             // Some Android 10 vendor builds draw the MediaTek GoogleKeyState diagnostic
             // overlay over the first toolbar row. Keep our title below the status/overlay area.
-            topInset = Math.max(topInset, getStatusBarHeight() + dp(26));
+            topInset = Math.max(topInset, getStatusBarHeight() + dp(hasLegacyMediatekDiagnosticOverlay() ? 52 : 26));
             view.setPadding(0, topInset, 0, bottomInset);
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                     ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
@@ -422,6 +422,14 @@ public final class MainActivity extends Activity {
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(shell);
         shell.post(shell::requestApplyInsets);
+    }
+
+    /** Avoid the known legacy MediaTek diagnostic banner without hiding system UI. */
+    private boolean hasLegacyMediatekDiagnosticOverlay() {
+        String identity = (Build.MANUFACTURER + " " + Build.BRAND + " " + Build.MODEL + " "
+                + Build.HARDWARE + " " + Build.BOARD + " " + Build.DEVICE).toLowerCase(Locale.ROOT);
+        return identity.contains("ulefone") || identity.contains("mt6771")
+                || identity.contains("k71v1") || identity.contains("mediatek");
     }
 
     private int getStatusBarHeight() {
@@ -447,7 +455,7 @@ public final class MainActivity extends Activity {
 
         if (currentScreen.equals("home")) {
             ImageView icon = new ImageView(this);
-            icon.setImageResource(R.drawable.portcollector_icon);
+            icon.setImageResource(R.mipmap.ic_launcher);
             bar.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
         }
         LinearLayout labels = new LinearLayout(this);
