@@ -481,6 +481,14 @@ public final class MainActivity extends Activity {
 
     private void showHome() {
         beginScreen("home", "OASYS PortCollector");
+        ImageView brandLogo = new ImageView(this);
+        brandLogo.setImageResource(R.mipmap.portcollector_icon);
+        brandLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brandLogo.setContentDescription("OASYS PortCollector");
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(-1, dp(166));
+        logoParams.bottomMargin = dp(8);
+        page.addView(brandLogo, logoParams);
+
         addSection("DEVICE LINK", "ESZKÖZKAPCSOLAT");
         LinearLayout hero = panel();
         hero.setGravity(Gravity.CENTER_VERTICAL);
