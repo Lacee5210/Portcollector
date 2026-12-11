@@ -1,7 +1,7 @@
 name: PortCollector Android build
 on:
   push:
-    branches: [main, "develop/**", "fix/**"]
+    branches: [main, "develop/**", "fix/**", "release/**"]
   pull_request:
   workflow_dispatch:
 
@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\\1/p' app/build.gradle.kts | head -n1)"
+          version="$(awk -F '"' '/versionName[[:space:]]*=/ { print $2; exit }' app/build.gradle.kts)"
           if [[ -z "$version" ]]; then
             echo "Could not read versionName from app/build.gradle.kts" >&2
             exit 1
