@@ -1,118 +1,162 @@
 # OASYS PortCollector
 
 <p align="center">
-  <img src="docs/images/portcollector-logo.svg" alt="OASYS PortCollector – Android hardware discovery and device porting" width="620">
+  <img src="docs/images/portcollector-logo.svg" alt="OASYS PortCollector logo: Android phone, processor and firmware layers inside an orange and white compass" width="540">
 </p>
 
 <p align="center">
-  <strong>Android hardverfelderítés • Kernel- és driverleltár • Device Tree • Firmware-portolás</strong>
+  <strong>Android Hardware Discovery · Kernel and Driver Inventory · Device Tree · Firmware Porting</strong>
 </p>
 
-**Jelenlegi verzió:** 0.3.1  
-**Android:** 6.0+ (API 23+)  
-**Application ID:** `hu.oasys.deviceport`  
-**Cél:** általános Android-eszközök hardver- és kerneladatainak összegyűjtése ROM-, UEFI- és Linux-kernelportoláshoz.
+<p align="center">
+  <a href="https://github.com/Lacee5210/Portcollector/releases"><strong>Download the latest release</strong></a>
+  ·
+  <a href="https://github.com/Lacee5210/Portcollector/actions"><strong>Build status</strong></a>
+</p>
 
-## Mi a PortCollector?
-
-Az OASYS PortCollector olyan Android diagnosztikai alkalmazás, amely egy telefon hardveres felépítéséről, az aktív Device Tree-ről, a kernelmodulokról, az eszközbuszokról és a működő driverekről készít áttekintést. A cél az, hogy a portolást megelőző adatgyűjtés ne egyetlen készülékhez legyen kötve: a program más Android-eszközökön is használható, és az elérhető adatokat egységes portprofilba rendezi.
-
-A PortCollector nem módosítja a készülék firmware-ét. Diagnosztikai és adatgyűjtő eszköz; a ZIP-exportot a felhasználó által kiválasztott mappába menti.
-
-## Fő funkciók
-
-### Élő rendszerfigyelő
-- CPU-terhelés és CPU-órajel.
-- RAM-használat és memóriaadatok.
-- GPU-terhelés, amennyiben a gyártói kernel publikál hozzá mérőértéket.
-- Hőmérsékleti zónák, akkumulátor-hőmérséklet, töltöttség és feszültség.
-- Belső tárhely, hálózati forgalom és rendszer-üzemidő.
-- A normál telemetria körülbelül 1,2 másodpercenként frissül.
-
-### Root és kerneladatok
-Az alkalmazás induláskor ellenőrzi a root-hozzáférést a `su -c id -u` paranccsal. A root állapotot csak a sikeres parancs és a pontosan `0` UID igazolja. Az `su` fájl puszta jelenléte nem elegendő.
-
-Sikeres root-jóváhagyás után a Driverek és modulok képernyőn bővített, élő leltár kérhető le:
-- betöltött kernelmodulok (`/proc/modules`);
-- regisztrált buszdriverek és driverhez tartozó kernelmodulok;
-- eszköz–driver kapcsolatok és nem kötött (UNBOUND) eszközök;
-- modalias és Device Tree `compatible` értékek;
-- platform, I2C, SPI, USB, MMC, PCI, MIPI-DSI, IIO, AMBA, CoreSight, firmware, serio és virtio buszok;
-- hőzónák, devfreq/GPU és power-supply állapotok.
-
-A privilegizált driverleltár a Driverek képernyő előterében nyolc másodpercenként frissül. Az egyes adatok elérhetősége a kernel, az Android-verzió és a SELinux-házirend függvénye.
-
-### Hardver- és firmware-portolási adatok
-- Eszközazonosító és Android build-információk.
-- SoC-, board-, CPU-topológia- és frekvenciaadatok.
-- Aktív Device Tree/FDT és bináris cellatulajdonságok.
-- Buszok, driverek, modulok és firmware-fájlnevek.
-- Szenzorok, kamerák, média-codecek, kijelző- és bemeneti eszközök.
-- Thermal, power, regulator, devfreq és tárolóadatok.
-- HAL/VINTF szolgáltatások és rendszerkomponensek.
-
-### Portprofil export
-A ZIP-export a kiválasztott könyvtárba menti a készülék adatait. A csomag tartalmazza a gyűjtési jelentést és a hozzáférési korlátozások felsorolását is. A nyers blokkpartíciók tartalma nem kerül bele.
-
-## Felhasználói útmutató
-
-### 1. Telepítés és első indítás
-1. Töltsd le a legfrissebb APK-t a [GitHub Releases](https://github.com/Lacee5210/Portcollector/releases) oldalról.
-2. Telepítsd az APK-t. A telepítéshez szükség lehet az adott fájlkezelő vagy böngésző „Ismeretlen alkalmazások telepítése” engedélyére.
-3. Indítsd el az **OASYS PortCollector** alkalmazást.
-4. Az alkalmazás induláskor ellenőrzi a rootot. Rootolt készüléken a Magisk, KernelSU vagy más rootkezelő megjelenítheti a saját engedélykérő ablakát.
-
-### 2. Root-hozzáférés beállítása
-- Ha megjelenik a rootkezelő kérdése, engedélyezd a PortCollector számára a root-hozzáférést.
-- A főképernyőn a **ROOT: ENGEDÉLYEZVE / UID 0** állapot jelzi a sikeres ellenőrzést.
-- Ha elutasítottad a kérést, vagy a rootkezelő még nem adott engedélyt, állítsd be a jogosultságot a rootkezelő alkalmazásban, majd használd a **ROOT-ELLENŐRZÉS / ÚJRA** gombot.
-- Root nélkül is használhatók az alkalmazásszintű telemetriai és hardverinformációs funkciók. A védett kerneladatok ilyenkor korlátozottak lehetnek.
-
-### 3. Élő adatok megtekintése
-- Nyisd meg az **Élő rendszer monitor** oldalt a CPU, RAM, GPU, hőmérséklet, akkumulátor, tárhely és hálózat figyeléséhez.
-- Az **Eszköz információk** oldal a build-, SoC-, CPU- és memóriainformációkat mutatja.
-- A **Device Tree / FDT** oldal az aktív kernel által átadott eszközfát jeleníti meg.
-- A **Driverek és modulok** oldalon ellenőrizd a betöltött modulokat, a buszeszközöket és a driverkapcsolatokat. Root esetén az élő, privilegizált leltár automatikusan frissül.
-
-### 4. Teljes portprofil készítése
-1. Nyisd meg az **Adatgyűjtés / ZIP** oldalt.
-2. Válaszd ki a mentési könyvtárat az Android dokumentumválasztójával.
-3. Döntsd el, hogy kérsz-e root-only adatokat. Root esetén az alkalmazás export előtt ismét ellenőrzi a UID 0 jogosultságot.
-4. Indítsd el az adatgyűjtést, és várd meg a sikeres befejezés visszajelzését.
-5. A létrejövő `OASYS_PortProfile_*.zip` csomagot oszd meg a firmware-/kernelportolási munkához. A `00_report/collection_report.txt` fájl összefoglalja a gyűjtött és kihagyott adatokat.
-
-## Hibaelhárítás
-
-| Jelenség | Teendő |
+| Project details | |
 |---|---|
-| A root állapota „nem elérhető” | Ellenőrizd a rootkezelőben az alkalmazás jogosultságát, majd futtasd újra a root-ellenőrzést. |
-| A driverek listája korlátozott | Ellenőrizd a root-hozzáférést. Egyes kernel- és SELinux-beállítások root mellett is elrejthetnek sysfs/procfs adatokat. |
-| A GPU-terhelés N/A | A gyártói kernel nem feltétlenül tesz közzé általános GPU-terhelési attribútumot. |
-| Egy busz vagy komponens nem jelenik meg | Lehet, hogy az eszköz nem rendelkezik az adott komponenssel, vagy a kernel nem publikálja a hozzá tartozó interfészt. |
-| Az export megszakad | Ellenőrizd, hogy a kiválasztott célmappa írható-e, majd próbáld újra. |
+| Current version | **0.3.1** |
+| Android compatibility | Android 6.0+ (API 23+) |
+| Application ID | `hu.oasys.deviceport` |
+| Primary use | Hardware and kernel data collection for Android ROM, UEFI and Linux kernel porting |
 
-## Adatvédelem és biztonság
+## What is PortCollector?
 
-- Nincs hálózati feltöltés, az alkalmazás nem kér INTERNET engedélyt.
-- A root-lekérdezések rögzített, korlátozott idejű, csak olvasási célú parancsok.
-- Nincs partícióírás, flash, formázás, mount/remount vagy reboot.
-- A program nem olvas nyers blokkpartíciókat, userdata-t, fényképeket, alkalmazásadatokat vagy kulcstárakat.
-- A sorozatszámok, IMEI/MEID, MAC-címek és titoknak minősülő karakterláncok redakciója az exportban megtörténik.
+OASYS PortCollector is an Android diagnostic and inventory application for device-porting work. It collects information about the phone's hardware, active Device Tree, kernel modules, device buses, drivers and Android build environment.
 
-## Buildelés fejlesztőknek
+The project is designed to work across different Android devices. It gathers the information exposed by each device and organizes it into a structured porting profile that can be used when preparing a device tree, evaluating kernel support or planning a firmware port.
 
-- JDK 17
-- Android SDK Platform 35 és Build Tools 35.0.0
-- Gradle 8.10.2
+PortCollector is a **read-only diagnostic tool**. It does not install or modify firmware. Collected information can be exported locally as a ZIP archive.
+
+## Features
+
+### Live system monitor
+
+The live monitor displays available runtime information, including:
+
+- CPU load and CPU frequency.
+- RAM usage and memory statistics.
+- GPU load, when the vendor kernel exposes a readable metric.
+- Thermal zones and battery temperature, charge level and voltage.
+- Internal storage usage, network throughput and system uptime.
+- Standard telemetry refreshes approximately every 1.2 seconds while the app is active.
+
+Not every vendor kernel exposes every metric. Values that cannot be read are reported as unavailable rather than being guessed.
+
+### Root access and kernel inventory
+
+PortCollector checks for root access when the application starts by executing `su -c id -u`. Root is considered available only when the command exits successfully and returns exactly `0`. The presence of an `su` binary alone is not treated as proof of root access.
+
+After root access has been granted by the installed root manager, the **Drivers and Modules** screen can display an extended live inventory:
+
+- Loaded kernel modules from `/proc/modules`.
+- Registered bus drivers and their associated kernel modules.
+- Device-to-driver bindings, including devices that are not currently bound to a driver.
+- Device modalias and Device Tree `compatible` values.
+- Platform, I2C, SPI, USB, MMC, PCI, MIPI-DSI, IIO, AMBA, CoreSight, firmware, serio and virtio buses.
+- Thermal zones, devfreq/GPU information and power-supply status.
+
+The privileged driver inventory refreshes every eight seconds while the Drivers screen is in the foreground. Data availability depends on the device kernel, Android version and SELinux policy; root access does not guarantee that every kernel interface is exposed.
+
+### Hardware and firmware-porting information
+
+The collector can gather available information about:
+
+- Device identity and Android build properties.
+- SoC, board, CPU topology and frequency policies.
+- Active Device Tree / FDT and binary cell properties.
+- Device buses, drivers, loaded modules and firmware filenames.
+- Sensors, cameras, media codecs, display and input devices.
+- Thermal, power, regulator, devfreq and storage components.
+- Android HAL, VINTF and system services.
+
+### Porting profile export
+
+The ZIP export stores collected data in a folder selected by the user through the Android document picker. The archive includes a collection report describing the captured data and any access limitations.
+
+Raw block-partition contents are not included.
+
+## User guide
+
+### 1. Install and launch the app
+
+1. Download the latest APK from [GitHub Releases](https://github.com/Lacee5210/Portcollector/releases).
+2. Install the APK. Android may ask you to allow installation from the browser or file manager that opened the APK.
+3. Launch **OASYS PortCollector**.
+4. The app checks root access during startup. On a rooted device, Magisk, KernelSU or another root manager may display its normal authorization prompt.
+
+> The published v0.3.1 APK is a debug-signed pre-release intended for testing. It is not signed with a production release key.
+
+### 2. Configure root access
+
+- When your root manager asks for authorization, grant PortCollector root access.
+- The home screen reports **ROOT: GRANTED / UID 0** when the check succeeds.
+- If access was denied or has not yet been granted, review the app's permission in your root manager and use the **ROOT CHECK / RETRY** action on the home screen.
+- The app remains usable without root. Standard Android telemetry and accessible hardware information remain available, while protected kernel data may be limited.
+
+### 3. View live device information
+
+- Open **Live System Monitor** to view CPU, RAM, GPU, temperature, battery, storage and network metrics.
+- Open **Device Information** for Android build, SoC, CPU and memory details.
+- Open **Device Tree / FDT** to inspect the device tree exposed by the running kernel.
+- Open **Drivers and Modules** to inspect loaded modules, bus devices and driver bindings. When root is granted, the privileged inventory refreshes automatically.
+
+The current application interface uses Hungarian labels. Screen names and status messages in this English guide are translated equivalents; the wording shown on your device may therefore be different.
+
+### 4. Create a complete porting profile
+
+1. Open the **Data Collection / ZIP** screen.
+2. Select an output folder using the Android document picker.
+3. Decide whether to include root-only diagnostics. When enabled, the app checks UID 0 again before running privileged collection.
+4. Start collection and wait for the completion message.
+5. The generated `OASYS_PortProfile_*.zip` archive can be shared with the firmware or kernel porting workflow.
+
+The file `00_report/collection_report.txt` summarizes what was collected and what was unavailable or skipped.
+
+## Troubleshooting
+
+| Issue | What to check |
+|---|---|
+| Root is reported as unavailable | Check the app's authorization in Magisk, KernelSU or your root manager, then run the root check again. |
+| The driver inventory is restricted | Confirm root access. Some kernel and SELinux configurations still restrict access to procfs or sysfs interfaces. |
+| GPU load is unavailable | The vendor kernel may not expose a generic GPU-load metric. |
+| A bus or component is missing | The device may not contain that component, or the kernel may not publish its interface. |
+| ZIP export does not complete | Check that the selected destination folder is writable and try again. |
+
+## Privacy and safety
+
+- The application does not request the Android `INTERNET` permission and does not upload collected data.
+- Root commands are fixed, time-bounded and read-only.
+- PortCollector does not write partitions, flash firmware, format storage, mount or remount filesystems, or reboot the device.
+- It does not read raw block partitions, user data, photos, application data or keystores.
+- Serial numbers, IMEI/MEID values, MAC addresses and credential-like strings are redacted from exported text where detected.
+- The user chooses where the ZIP archive is saved.
+
+## Build from source
+
+Requirements:
+
+- JDK 17.
+- Android SDK Platform 35 and Build Tools 35.0.0.
+- Gradle 8.10.2.
+
+From the repository root, run:
 
 ```bash
 gradle clean testDebugUnitTest assembleDebug
 ```
 
-A debug APK helye: `app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is generated at:
 
-A GitHub Actions automatikusan lefuttatja az egységteszteket és elkészíti a debug APK-t. A CI-siker nem helyettesíti a fizikai eszközön végzett Magisk/KernelSU, SELinux és OEM-kernel tesztelést.
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
 
-## Közreműködés és hibajelentés
+GitHub Actions runs the unit tests and builds the debug APK on repository updates. A successful CI build does not replace testing on physical devices, especially for Magisk/KernelSU authorization, SELinux restrictions and vendor-specific kernel interfaces.
 
-A forrás és a fejlesztés a [Lacee5210/Portcollector](https://github.com/Lacee5210/Portcollector) repositoryban található. Hibajelentésnél add meg az Android-verziót, a kernelverziót, a SoC/board nevét és – személyes azonosítók nélküli – PortCollector ZIP-profilt.
+## Contributing and bug reports
+
+The source code and development history are available in the [Lacee5210/Portcollector repository](https://github.com/Lacee5210/Portcollector).
+
+When reporting a problem, include the Android version, kernel version, SoC/board information and, where possible, a PortCollector ZIP profile with personal identifiers removed.
