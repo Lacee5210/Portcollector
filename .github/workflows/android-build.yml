@@ -11,6 +11,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.app_version.outputs.version_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,6 +40,17 @@ jobs:
           git rm -f --ignore-unmatch app/src/main/res/mipmap-nodpi/ic_launcher.png
           git rm -f --ignore-unmatch app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           git rm -f --ignore-unmatch app/src/main/res/drawable/portcollector_launcher.xml
+      - name: Read Android app version
+        id: app_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\\1/p' app/build.gradle.kts | head -n1)"
+          if [[ -z "$version" ]]; then
+            echo "Could not read versionName from app/build.gradle.kts" >&2
+            exit 1
+          fi
+          echo "version_name=$version" >> "$GITHUB_OUTPUT"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -73,7 +86,7 @@ jobs:
           fi
 
   publish-release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -84,22 +97,33 @@ jobs:
         with:
           name: portcollector-debug-apk
           path: release-assets
+      - name: Add a build-numbered APK alongside the latest APK
+        env:
+          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          cp release-assets/app-debug.apk "release-assets/PortCollector-v${VERSION_NAME}-build-${RUN_NUMBER}.apk"
       - name: Publish GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.3
-          name: OASYS PortCollector v0.3.3
-          target_commitish: main
+          tag_name: v${{ needs.build.outputs.version_name }}
+          name: OASYS PortCollector v${{ needs.build.outputs.version_name }}
+          target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: false
+          overwrite_files: true
           fail_on_unmatched_files: true
           body: |
-            OASYS PortCollector v0.3.3 – root inventory, Device Tree parsing and original owner-supplied logo.
+            OASYS PortCollector v${{ needs.build.outputs.version_name }} – automated build release.
 
-            - Corrected root command status handling for partial sysfs inventories.
-            - Added privileged live driver and bus inventory.
-            - Added root-readable FDT and Device Tree fallback, boot diagnostics and privileged live metrics.
-            - Uses the exact same image supplied by the project owner for the README and Android launcher icon.
+            - Includes the latest successful Android build from this repository.
+            - Retains the exact owner-supplied logo in the README and Android launcher icon.
+            - Includes root-verified, read-only driver, bus, Device Tree and live diagnostic improvements.
+
+            Build number: ${{ github.run_number }}
+            Source commit: ${{ github.sha }}
 
             **APK:** Debug-signed build for testing. Physical-device validation with Magisk/KernelSU and OEM kernel interfaces is still required; this is not a production-signed stable release.
-          files: release-assets/app-debug.apk
+          files: |
+            release-assets/app-debug.apk
+            release-assets/PortCollector-v${{ needs.build.outputs.version_name }}-build-${{ github.run_number }}.apk
