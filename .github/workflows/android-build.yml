@@ -21,12 +21,12 @@ jobs:
           expected='9b8562e7c29fec5503ccdb28600136d284caedaa7d2f8dca8d9f5f1c5b6f3868'
           if [[ -f .artwork/portcollector-logo-256.webp.b64 ]]; then
             base64 --decode .artwork/portcollector-logo-256.webp.b64 > /tmp/portcollector-logo.webp
-            printf '%s  %s\\n' "$expected" /tmp/portcollector-logo.webp | sha256sum --check
+            printf '%s  %s\n' "$expected" /tmp/portcollector-logo.webp | sha256sum --check
             mkdir -p docs/images app/src/main/res/mipmap-nodpi
             cp /tmp/portcollector-logo.webp docs/images/portcollector-logo.webp
             cp /tmp/portcollector-logo.webp app/src/main/res/mipmap-nodpi/portcollector_icon.webp
           elif [[ -f docs/images/portcollector-logo.webp && -f app/src/main/res/mipmap-nodpi/portcollector_icon.webp ]]; then
-            printf '%s  %s\\n' "$expected" docs/images/portcollector-logo.webp | sha256sum --check
+            printf '%s  %s\n' "$expected" docs/images/portcollector-logo.webp | sha256sum --check
           else
             echo "Original PortCollector artwork is missing." >&2
             exit 1
