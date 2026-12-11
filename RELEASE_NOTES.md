@@ -1,18 +1,11 @@
-# Release notes
+# OASYS PortCollector v0.3.2
 
-## OASYS PortCollector 0.3.0
-
-- Added startup root validation using `su -c id -u`; only exit code 0 plus exact UID output `0` is accepted.
-- Added a persistent root status panel and a manual re-check action.
-- Added root-backed live driver inventory with an eight-second refresh loop on the Drivers screen.
-- Added registered driver and device binding details for platform, I2C, SPI, USB, MMC, PCI, MIPI-DSI, IIO, AMBA, CoreSight, firmware, serio and virtio buses.
-- Added live thermal, devfreq/GPU and power-supply snapshots.
-- Expanded archive inventory across IIO, remoteproc, power, LED, RTC, watchdog, powercap, PHY and sensor sysfs classes.
-- Changed ZIP export to verify UID 0 strictly.
-
-## PortCollector 0.2.3 inherited
-
-- Lossless Device Tree binary property handling.
-- Redaction for hardware identifiers and sensitive strings.
-- Root-approved read-only kernel diagnostics.
-- Expanded Android hardware and kernel inventory.
+## Fixes and changes
+- Fixed false root-inventory failures caused by optional sysfs reads returning non-zero as the last shell expression.
+- Replaced the root-enabled Drivers screen's non-root-only restricted cards with a root-verified live inventory.
+- Added loaded modules, registered driver lists, device bindings, modalias values and Device Tree compatible values.
+- Added root-readable boot command line, bootconfig and kernel version.
+- Added binary FDT read/parse with a live procfs/sysfs Device Tree property fallback.
+- Added root-backed GPU, thermal and CPU-frequency telemetry when exposed by the vendor kernel.
+- Added more space above the toolbar to keep app content below device-level diagnostic overlays.
+- Uses the exact supplied PortCollector image in both README and Android launcher icon; no vector redraw is used.
