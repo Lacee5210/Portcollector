@@ -102,7 +102,7 @@ Raw block-partition contents are not included.
 - Open **Device Tree / FDT** to inspect the device tree exposed by the running kernel.
 - Open **Drivers and Modules** to inspect loaded modules, bus devices and driver bindings. When root is granted, the privileged inventory refreshes automatically.
 
-The exact navigation labels may vary slightly between app revisions.
+The current application interface uses Hungarian labels. Screen names and status messages in this English guide are translated equivalents; the wording shown on your device may therefore be different.
 
 ### 4. Create a complete porting profile
 
