@@ -1,7 +1,7 @@
 name: PortCollector Android build
 on:
   push:
-    branches: [main, "develop/**"]
+    branches: [main, "develop/**", "release/**"]
   pull_request:
   workflow_dispatch:
 
@@ -31,9 +31,40 @@ jobs:
           gradle-version: "8.10.2"
       - name: Run unit tests and build debug APK
         run: gradle --no-daemon clean testDebugUnitTest assembleDebug
-      - name: Upload debug APK
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: portcollector-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  publish-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: portcollector-debug-apk
+          path: release-assets
+      - name: Publish GitHub pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3.1
+          name: OASYS PortCollector v0.3.1
+          target_commitish: main
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
+          body: |
+            OASYS PortCollector v0.3.1 – branding and user-guide update.
+
+            - Updated PortCollector launcher icon.
+            - Added a Hungarian introduction and user guide to README.
+            - Includes startup root validation and live driver inventory from v0.3.0.
+
+            **APK:** Debug-signed build for testing. Physical-device validation with Magisk/KernelSU and OEM kernel interfaces is still required; this is not a production-signed stable release.
+          files: release-assets/app-debug.apk
