@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+<title id="title">OASYS PortCollector</title>
+<desc id="desc">White and orange compass rings around a smartphone, Android robot, processor and layered firmware components, with the PORTCOLLECTOR wordmark.</desc>
+<rect width="1024" height="1024" fill="#050607"/>
+<g fill="none" stroke-linecap="square" stroke-width="26">
+  <path d="M296 172 A330 330 0 0 1 480 112" stroke="#f7f7f7"/>
+  <path d="M544 112 A330 330 0 0 1 728 172" stroke="#f7f7f7"/>
+  <path d="M188 282 A330 330 0 0 0 148 440" stroke="#ff7900"/>
+  <path d="M876 282 A330 330 0 0 1 916 440" stroke="#ff7900"/>
+  <path d="M150 586 A330 330 0 0 0 254 764" stroke="#f7f7f7"/>
+  <path d="M874 586 A330 330 0 0 1 770 764" stroke="#f7f7f7"/>
+  <path d="M302 842 A330 330 0 0 0 478 902" stroke="#ff7900"/>
+  <path d="M546 902 A330 330 0 0 0 722 842" stroke="#ff7900"/>
+  <path d="M282 304 A252 252 0 0 0 238 462" stroke="#aeb4bb" stroke-width="18"/>
+  <path d="M742 304 A252 252 0 0 1 786 462" stroke="#aeb4bb" stroke-width="18"/>
+  <path d="M238 570 A252 252 0 0 0 284 712" stroke="#aeb4bb" stroke-width="18"/>
+  <path d="M786 570 A252 252 0 0 1 740 712" stroke="#aeb4bb" stroke-width="18"/>
+  <path d="M302 354 A205 205 0 0 0 252 500" stroke="#ff7900" stroke-width="9"/>
+  <path d="M722 354 A205 205 0 0 1 772 500" stroke="#ff7900" stroke-width="9"/>
+  <path d="M302 672 A205 205 0 0 1 252 526" stroke="#ff7900" stroke-width="9"/>
+  <path d="M722 672 A205 205 0 0 0 772 526" stroke="#ff7900" stroke-width="9"/>
+</g>
+<g fill="#ff7900">
+  <path d="M512 18 L530 116 L512 202 L494 116 Z"/>
+  <path d="M512 822 L530 918 L512 1006 L494 918 Z"/>
+  <path d="M12 512 L112 494 L202 512 L112 530 Z"/>
+  <path d="M822 512 L912 494 L1012 512 L912 530 Z"/>
+</g>
+<rect x="342" y="188" width="340" height="592" rx="58" fill="#050607" stroke="#f8f8f8" stroke-width="9"/>
+<rect x="474" y="214" width="76" height="11" rx="5.5" fill="#f8f8f8"/>
+<circle cx="590" cy="220" r="8" fill="#f8f8f8"/>
+<g fill="none" stroke="#f8f8f8" stroke-width="9" stroke-linecap="round">
+  <path d="M450 326 L432 296"/>
+  <path d="M574 326 L592 296"/>
+</g>
+<path d="M432 382 A80 80 0 0 1 592 382 Z" fill="#f8f8f8"/>
+<circle cx="467" cy="350" r="10" fill="#050607"/>
+<circle cx="557" cy="350" r="10" fill="#050607"/>
+<g fill="none" stroke="#ff7900" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M395 424 H430 M395 424 V456 M629 424 H594 M629 424 V456"/>
+  <path d="M395 666 H430 M395 666 V634 M629 666 H594 M629 666 V634"/>
+  <rect x="454" y="466" width="116" height="134" rx="24"/>
+  <path d="M474 446 V466 M494 446 V466 M514 446 V466 M534 446 V466 M554 446 V466"/>
+  <path d="M474 600 V620 M494 600 V620 M514 600 V620 M534 600 V620 M554 600 V620"/>
+  <path d="M434 488 H454 M434 514 H454 M434 540 H454 M434 566 H454"/>
+  <path d="M570 488 H590 M570 514 H590 M570 540 H590 M570 566 H590"/>
+</g>
+<rect x="475" y="490" width="74" height="86" rx="13" fill="#ff7900"/>
+<g fill="none" stroke-width="8" stroke-linejoin="miter">
+  <path d="M512 628 L592 670 L512 710 L432 670 Z" stroke="#f8f8f8"/>
+  <path d="M512 686 L592 728 L512 768 L432 728 Z" stroke="#ff7900"/>
+  <path d="M512 744 L592 786 L512 826 L432 786 Z" stroke="#f8f8f8"/>
+</g>
+<g font-family="Orbitron, Rajdhani, Arial, sans-serif" font-weight="700" font-size="67" letter-spacing="-2">
+  <text x="74" y="936" fill="#f8f8f8">PORT</text>
+  <text x="272" y="936" fill="#ff7900">COLLECTOR</text>
+</g>
+<g stroke="#ff7900" stroke-width="9" fill="none">
+  <path d="M170 970 H445 M579 970 H854"/>
+  <path d="M468 954 L444 988 M512 954 L488 988 M556 954 L532 988"/>
+</g>
+</svg>
