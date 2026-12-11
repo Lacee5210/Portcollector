@@ -16,7 +16,7 @@
 
 | Project details | |
 |---|---|
-| Current version | **0.3.1** |
+| Current version | **0.3.2** |
 | Android compatibility | Android 6.0+ (API 23+) |
 | Application ID | `hu.oasys.deviceport` |
 | Primary use | Hardware and kernel data collection for Android ROM, UEFI and Linux kernel porting |
@@ -30,6 +30,10 @@ The project is designed to work across different Android devices. It gathers the
 PortCollector is a **read-only diagnostic tool**. It does not install or modify firmware. Collected information can be exported locally as a ZIP archive.
 
 ## Features
+
+### Application branding
+
+The Android launcher icon, toolbar emblem and home-screen logo use the supplied original PortCollector artwork. The image is packaged as a local WebP resource; no network access is required.
 
 ### Live system monitor
 
@@ -86,7 +90,7 @@ Raw block-partition contents are not included.
 3. Launch **OASYS PortCollector**.
 4. The app checks root access during startup. On a rooted device, Magisk, KernelSU or another root manager may display its normal authorization prompt.
 
-> The published v0.3.1 APK is a debug-signed pre-release intended for testing. It is not signed with a production release key.
+> The published v0.3.2 APK is a debug-signed pre-release intended for testing. It is not signed with a production release key.
 
 ### 2. Configure root access
 
