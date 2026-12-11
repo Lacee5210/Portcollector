@@ -18,4 +18,21 @@ public class RootAccessTest {
         assertFalse(RootAccess.isUidZero(0, ""));
         assertFalse(RootAccess.isUidZero(0, null));
     }
+
+    @Test
+    public void privilegedInventoryScriptsEndSuccessfullyAfterOptionalReads() {
+        assertTrue(RootAccess.driverInventoryCommand().trim().endsWith("exit 0"));
+        assertTrue(RootAccess.liveMetricsCommand().trim().endsWith("exit 0"));
+        assertTrue(RootAccess.bootDiagnosticsCommand().trim().endsWith("exit 0"));
+        assertTrue(RootAccess.deviceTreeInventoryCommand().trim().endsWith("exit 0"));
+    }
+
+    @Test
+    public void privilegedCommandsIncludeAllExpectedDataSources() {
+        assertTrue(RootAccess.driverInventoryCommand().contains("/proc/modules"));
+        assertTrue(RootAccess.driverInventoryCommand().contains("/sys/bus/platform"));
+        assertTrue(RootAccess.driverInventoryCommand().contains("OF_COMPATIBLE"));
+        assertTrue(RootAccess.deviceTreeInventoryCommand().contains("/proc/device-tree"));
+        assertTrue(RootAccess.liveMetricsCommand().contains("thermal_zone"));
+    }
 }
