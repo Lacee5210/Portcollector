@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1220" role="img" aria-labelledby="title desc">
 <title id="title">OASYS PortCollector</title>
-<desc id="desc">White and orange compass rings around a smartphone, Android robot, processor and layered firmware components, with the PORTCOLLECTOR wordmark.</desc>
-<rect width="1024" height="1024" fill="#050607"/>
+<desc id="desc">A white and orange compass surrounding a smartphone, Android robot, processor and layered firmware components. The PORTCOLLECTOR wordmark is placed below the emblem with a clear gap.</desc>
+<rect width="1024" height="1220" fill="#050607"/>
 <g fill="none" stroke-linecap="square" stroke-width="26">
   <path d="M296 172 A330 330 0 0 1 480 112" stroke="#f7f7f7"/>
   <path d="M544 112 A330 330 0 0 1 728 172" stroke="#f7f7f7"/>
@@ -52,11 +52,11 @@
   <path d="M512 744 L592 786 L512 826 L432 786 Z" stroke="#f8f8f8"/>
 </g>
 <g font-family="Orbitron, Rajdhani, Arial, sans-serif" font-weight="700" font-size="67" letter-spacing="-2">
-  <text x="74" y="936" fill="#f8f8f8">PORT</text>
-  <text x="272" y="936" fill="#ff7900">COLLECTOR</text>
+  <text x="74" y="1110" fill="#f8f8f8">PORT</text>
+  <text x="272" y="1110" fill="#ff7900">COLLECTOR</text>
 </g>
 <g stroke="#ff7900" stroke-width="9" fill="none">
-  <path d="M170 970 H445 M579 970 H854"/>
-  <path d="M468 954 L444 988 M512 954 L488 988 M556 954 L532 988"/>
+  <path d="M170 1150 H445 M579 1150 H854"/>
+  <path d="M468 1134 L444 1168 M512 1134 L488 1168 M556 1134 L532 1168"/>
 </g>
 </svg>
