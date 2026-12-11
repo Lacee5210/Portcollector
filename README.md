@@ -16,7 +16,7 @@
 
 | Project details | |
 |---|---|
-| Current version | **0.3.2** |
+| Current version | **0.3.3** |
 | Android compatibility | Android 6.0+ (API 23+) |
 | Application ID | `hu.oasys.deviceport` |
 | Primary use | Hardware and kernel data collection for Android ROM, UEFI and Linux kernel porting |

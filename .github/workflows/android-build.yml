@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -14,6 +14,30 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Restore and verify the original owner-supplied logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected='9b8562e7c29fec5503ccdb28600136d284caedaa7d2f8dca8d9f5f1c5b6f3868'
+          if [[ -f .artwork/portcollector-logo-256.webp.b64 ]]; then
+            base64 --decode .artwork/portcollector-logo-256.webp.b64 > /tmp/portcollector-logo.webp
+            printf '%s  %s\\n' "$expected" /tmp/portcollector-logo.webp | sha256sum --check
+            mkdir -p docs/images app/src/main/res/mipmap-nodpi
+            cp /tmp/portcollector-logo.webp docs/images/portcollector-logo.webp
+            cp /tmp/portcollector-logo.webp app/src/main/res/mipmap-nodpi/portcollector_icon.webp
+          elif [[ -f docs/images/portcollector-logo.webp && -f app/src/main/res/mipmap-nodpi/portcollector_icon.webp ]]; then
+            printf '%s  %s\\n' "$expected" docs/images/portcollector-logo.webp | sha256sum --check
+          else
+            echo "Original PortCollector artwork is missing." >&2
+            exit 1
+          fi
+          cmp docs/images/portcollector-logo.webp app/src/main/res/mipmap-nodpi/portcollector_icon.webp
+          git add -f docs/images/portcollector-logo.webp app/src/main/res/mipmap-nodpi/portcollector_icon.webp
+          git rm -f --ignore-unmatch .artwork/portcollector-logo-256.webp.b64
+          git rm -f --ignore-unmatch docs/images/portcollector-logo.svg
+          git rm -f --ignore-unmatch app/src/main/res/mipmap-nodpi/ic_launcher.png
+          git rm -f --ignore-unmatch app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          git rm -f --ignore-unmatch app/src/main/res/drawable/portcollector_launcher.xml
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -37,6 +61,16 @@ jobs:
           name: portcollector-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Commit restored original logo assets
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Use the exact owner-supplied PortCollector logo"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
 
   publish-release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -53,19 +87,19 @@ jobs:
       - name: Publish GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.2
-          name: OASYS PortCollector v0.3.2
+          tag_name: v0.3.3
+          name: OASYS PortCollector v0.3.3
           target_commitish: main
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
           body: |
-            OASYS PortCollector v0.3.2 – root inventory, Device Tree and original artwork update.
+            OASYS PortCollector v0.3.3 – root inventory, Device Tree parsing and original owner-supplied logo.
 
             - Corrected root command status handling for partial sysfs inventories.
             - Added privileged live driver and bus inventory.
             - Added root-readable FDT and Device Tree fallback, boot diagnostics and privileged live metrics.
-            - Uses the exact project-owner supplied PortCollector artwork for the app icon and README.
+            - Uses the exact same image supplied by the project owner for the README and Android launcher icon.
 
             **APK:** Debug-signed build for testing. Physical-device validation with Magisk/KernelSU and OEM kernel interfaces is still required; this is not a production-signed stable release.
           files: release-assets/app-debug.apk

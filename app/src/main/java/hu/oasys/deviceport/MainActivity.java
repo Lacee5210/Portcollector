@@ -455,7 +455,7 @@ public final class MainActivity extends Activity {
 
         if (currentScreen.equals("home")) {
             ImageView icon = new ImageView(this);
-            icon.setImageResource(R.mipmap.ic_launcher);
+            icon.setImageResource(R.mipmap.portcollector_icon);
             bar.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
         }
         LinearLayout labels = new LinearLayout(this);
