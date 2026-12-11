@@ -58,9 +58,17 @@ public final class MainActivity extends Activity {
     private CheckBox rootCheck;
     private TextView rootStatusView;
     private TextView rootDriverView;
+    private TextView rootBootView;
+    private TextView rootTreeView;
+    private TextView rootTreeModelView;
+    private TextView rootTreeCompatibleView;
+    private final Map<String, String> rootLiveOverrides = new LinkedHashMap<>();
     private volatile boolean rootGranted;
     private volatile boolean rootProbeRunning;
     private volatile boolean rootInventoryRunning;
+    private volatile boolean rootMetricsRunning;
+    private volatile boolean rootBootRunning;
+    private volatile boolean rootTreeRunning;
     private volatile String rootStatusMessage = "Az alkalmazás indulásakor automatikus ellenőrzés fut.";
     private String currentScreen = "home";
     private DeviceMetrics latestMetrics;
@@ -84,6 +92,14 @@ public final class MainActivity extends Activity {
         }
     };
 
+    private final Runnable rootMetricsLoop = new Runnable() {
+        @Override public void run() {
+            if (isFinishing() || !"monitor".equals(currentScreen) || !rootGranted) return;
+            loadRootLiveMetrics();
+            handler.postDelayed(this, 8000);
+        }
+    };
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
@@ -101,11 +117,13 @@ public final class MainActivity extends Activity {
         handler.removeCallbacks(telemetryLoop);
         handler.post(telemetryLoop);
         if ("drivers".equals(currentScreen)) handler.post(rootDriverLoop);
+        if ("monitor".equals(currentScreen) && rootGranted) handler.post(rootMetricsLoop);
     }
 
     @Override protected void onPause() {
         handler.removeCallbacks(telemetryLoop);
         handler.removeCallbacks(rootDriverLoop);
+        handler.removeCallbacks(rootMetricsLoop);
         super.onPause();
     }
 
@@ -133,15 +151,15 @@ public final class MainActivity extends Activity {
         putValue("cpu", metrics.cpuPercent + "%");
         putValue("ram", metrics.ramUsedMb + " / " + metrics.ramTotalMb + " MB");
         putValue("ramPct", metrics.ramPercent + "%");
-        putValue("gpu", metrics.gpuLoad);
-        putValue("temp", metrics.maxTemperature);
-        putValue("tempSource", metrics.temperatureSource);
+        putValue("gpu", rootLiveOverrides.containsKey("gpu") ? rootLiveOverrides.get("gpu") : metrics.gpuLoad);
+        putValue("temp", rootLiveOverrides.containsKey("temp") ? rootLiveOverrides.get("temp") : metrics.maxTemperature);
+        putValue("tempSource", rootLiveOverrides.containsKey("tempSource") ? rootLiveOverrides.get("tempSource") : metrics.temperatureSource);
         putValue("battery", metrics.batteryPercent < 0 ? "N/A" : metrics.batteryPercent + "%");
         putValue("batteryTemp", metrics.batteryTemperature);
         putValue("batteryVoltage", metrics.batteryVoltage);
         putValue("storage", metrics.storageFreeGb + " GB free / " + metrics.storageTotalGb + " GB");
         putValue("storagePct", metrics.storagePercent + "% used");
-        putValue("frequency", metrics.cpuFrequency);
+        putValue("frequency", rootLiveOverrides.containsKey("frequency") ? rootLiveOverrides.get("frequency") : metrics.cpuFrequency);
         putValue("uptime", metrics.uptime);
         putValue("kernel", metrics.kernel);
         putValue("netDown", formatRate(rxRate));
@@ -176,7 +194,15 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 updateRootStatus();
                 if (rootCheck != null) rootCheck.setChecked(rootGranted);
-                if ("drivers".equals(currentScreen)) loadRootDriverInventory();
+                if ("drivers".equals(currentScreen)) showDrivers();
+                else if ("tree".equals(currentScreen)) showDeviceTree();
+                else if ("device".equals(currentScreen)) showDeviceInfo();
+                else if ("monitor".equals(currentScreen) && rootGranted) {
+                    rootLiveOverrides.clear();
+                    loadRootLiveMetrics();
+                    handler.removeCallbacks(rootMetricsLoop);
+                    handler.postDelayed(rootMetricsLoop, 8000);
+                }
             });
         });
     }
@@ -198,22 +224,24 @@ public final class MainActivity extends Activity {
     private void loadRootDriverInventory() {
         if (rootDriverView == null || !"drivers".equals(currentScreen)) return;
         if (!rootGranted) {
-            rootDriverView.setText("A privilegizált driver- és modulnézethez root szükséges. "
-                    + "A kezdőképernyőn indítható új root-ellenőrzés.");
+            rootDriverView.setText(rootProbeRunning
+                    ? "Root-jogosultság ellenőrzése folyamatban…"
+                    : "A root-hozzáférés nem aktív. Ellenőrizd a rootkezelő engedélyeit, majd próbáld újra.");
             return;
         }
         if (rootInventoryRunning) return;
         rootInventoryRunning = true;
-        rootDriverView.setText("Élő driverleltár frissítése…");
+        rootDriverView.setText("Root UID 0 igazolva. Élő kernel- és driverleltár lekérdezése…");
         executor.execute(() -> {
             RootAccess.Result result = RootAccess.runReadOnly(
-                    RootAccess.driverInventoryCommand(), 12000, 512 * 1024);
+                    RootAccess.driverInventoryCommand(), 25000, 1024 * 1024);
             final String snapshot;
             if (result.status == RootAccess.Status.OK && !result.output.trim().isEmpty()) {
                 snapshot = PrivacyFilter.redactText(result.output);
             } else {
-                snapshot = "A root-hozzáférés megvan, de a kernel driverleltára nem olvasható. "
-                        + "Állapot: " + result.message;
+                snapshot = "A root parancs nem tudta lekérdezni a kernel-inventoryt.\n"
+                        + "Állapot: " + result.status + "\n" + result.message
+                        + (result.output.isEmpty() ? "" : "\n\n" + PrivacyFilter.redactText(result.output));
             }
             runOnUiThread(() -> {
                 rootInventoryRunning = false;
@@ -222,6 +250,117 @@ public final class MainActivity extends Activity {
                 }
             });
         });
+    }
+
+    private void loadRootLiveMetrics() {
+        if (!rootGranted || rootMetricsRunning || !"monitor".equals(currentScreen)) return;
+        rootMetricsRunning = true;
+        executor.execute(() -> {
+            RootAccess.Result result = RootAccess.runReadOnly(
+                    RootAccess.liveMetricsCommand(), 10000, 32768);
+            final Map<String, String> parsed = new LinkedHashMap<>();
+            if (result.status == RootAccess.Status.OK) {
+                String highestSource = "";
+                double highestC = -1000;
+                for (String line : result.output.split("\\r?\\n")) {
+                    if (line.startsWith("GPU_LOAD=")) {
+                        String value = line.substring("GPU_LOAD=".length()).trim().replace("%", "");
+                        if (value.matches("\\d{1,3}(?:\\.\\d+)?")) parsed.put("gpu", value + "%");
+                    } else if (line.startsWith("CPU0_FREQ_KHZ=")) {
+                        try {
+                            long khz = Long.parseLong(line.substring("CPU0_FREQ_KHZ=".length()).trim());
+                            if (khz > 0) parsed.put("frequency", String.format(Locale.US, "%.0f MHz", khz / 1000.0));
+                        } catch (NumberFormatException ignored) { }
+                    } else if (line.startsWith("THERMAL|")) {
+                        String[] parts = line.split("\\|", 4);
+                        if (parts.length == 4) {
+                            try {
+                                double c = Double.parseDouble(parts[3].trim());
+                                if (c > 1000) c /= 1000.0;
+                                if (c >= -10 && c < 160 && c > highestC) {
+                                    highestC = c;
+                                    highestSource = parts[2].trim().isEmpty() ? parts[1] : parts[2].trim();
+                                }
+                            } catch (NumberFormatException ignored) { }
+                        }
+                    }
+                }
+                if (highestC > -1000) {
+                    parsed.put("temp", String.format(Locale.US, "%.1f °C", highestC));
+                    parsed.put("tempSource", highestSource);
+                }
+            }
+            runOnUiThread(() -> {
+                rootMetricsRunning = false;
+                if ("monitor".equals(currentScreen)) {
+                    rootLiveOverrides.putAll(parsed);
+                    for (Map.Entry<String, String> entry : parsed.entrySet()) putValue(entry.getKey(), entry.getValue());
+                }
+            });
+        });
+    }
+
+    private void loadRootBootInfo() {
+        if (!rootGranted || rootBootRunning || rootBootView == null || !"device".equals(currentScreen)) return;
+        rootBootRunning = true;
+        rootBootView.setText("Root jogosultsággal olvasható bootadatok lekérdezése…");
+        executor.execute(() -> {
+            RootAccess.Result result = RootAccess.runReadOnly(
+                    RootAccess.bootDiagnosticsCommand(), 12000, 128 * 1024);
+            final String text = result.status == RootAccess.Status.OK
+                    ? PrivacyFilter.redactText(result.output)
+                    : "A root által elérhető bootadatok lekérdezése sikertelen: " + result.message;
+            runOnUiThread(() -> {
+                rootBootRunning = false;
+                if (rootBootView != null && "device".equals(currentScreen)) rootBootView.setText(text);
+            });
+        });
+    }
+
+    private void loadRootDeviceTree() {
+        if (!rootGranted || rootTreeRunning || rootTreeView == null || !"tree".equals(currentScreen)) return;
+        rootTreeRunning = true;
+        rootTreeView.setText("Root UID 0 igazolva. Aktív Device Tree / FDT keresése…");
+        executor.execute(() -> {
+            String resultText = "";
+            RootAccess.Result blob = RootAccess.runReadOnlyBinary(
+                    RootAccess.fdtBlobCommand(), 15000, 8 * 1024 * 1024);
+            if (blob.status == RootAccess.Status.OK && blob.data.length >= 40) {
+                String parsed = DeviceTreeParser.parse(blob.data);
+                if (parsed.startsWith("# Parsed FDT structure")) resultText = parsed;
+            }
+            String model = "";
+            String compatible = "";
+            if (resultText.isEmpty()) {
+                RootAccess.Result tree = RootAccess.runReadOnly(
+                        RootAccess.deviceTreeInventoryCommand(), 25000, 2 * 1024 * 1024);
+                if (tree.status == RootAccess.Status.OK && !tree.output.trim().isEmpty()) {
+                    resultText = PrivacyFilter.redactText(tree.output);
+                    model = extractRootField(tree.output, "MODEL=");
+                    compatible = extractRootField(tree.output, "COMPATIBLE=");
+                } else {
+                    resultText = "Az aktív FDT blob és a root által olvasható Device Tree könyvtár sem érhető el.\n"
+                            + "FDT: " + blob.message + "\nDevice Tree: " + tree.message;
+                }
+            }
+            final String display = resultText;
+            final String displayModel = model;
+            final String displayCompatible = compatible;
+            runOnUiThread(() -> {
+                rootTreeRunning = false;
+                if (!"tree".equals(currentScreen)) return;
+                if (rootTreeView != null) rootTreeView.setText(display);
+                if (rootTreeModelView != null && !displayModel.isEmpty()) rootTreeModelView.setText(displayModel.replace('|', ' '));
+                if (rootTreeCompatibleView != null && !displayCompatible.isEmpty()) rootTreeCompatibleView.setText(displayCompatible.replace('|', ' '));
+            });
+        });
+    }
+
+    private String extractRootField(String output, String prefix) {
+        for (String line : output.split("\\r?\\n")) {
+            if (line.startsWith(prefix)) return line.substring(prefix.length()).trim();
+        }
+        return "";
     }
 
     private void beginScreen(String name, String title) {
@@ -248,11 +387,14 @@ public final class MainActivity extends Activity {
                 topInset = insets.getSystemWindowInsetTop();
                 bottomInset = insets.getSystemWindowInsetBottom();
             }
+            // Some Android 10 vendor builds draw the MediaTek GoogleKeyState diagnostic
+            // overlay over the first toolbar row. Keep our title below the status/overlay area.
+            topInset = Math.max(topInset, getStatusBarHeight() + dp(26));
             view.setPadding(0, topInset, 0, bottomInset);
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
                     ? WindowInsets.CONSUMED : insets.consumeSystemWindowInsets();
         });
-        shell.addView(buildToolbar(title), new LinearLayout.LayoutParams(-1, dp(62)));
+        shell.addView(buildToolbar(title), new LinearLayout.LayoutParams(-1, dp(68)));
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
         scroll.setClipToPadding(false);
@@ -261,6 +403,11 @@ public final class MainActivity extends Activity {
         shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(shell);
         shell.post(shell::requestApplyInsets);
+    }
+
+    private int getStatusBarHeight() {
+        int resource = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return resource > 0 ? getResources().getDimensionPixelSize(resource) : dp(24);
     }
 
     private View buildToolbar(String title) {
@@ -410,6 +557,12 @@ public final class MainActivity extends Activity {
         addLiveSub(system, "FELTÖLTÉS", "netUp");
         addLiveSub(system, "ÜZEMIDŐ", "uptime");
         addLiveSub(system, "KERNEL", "kernel");
+        if (rootGranted) {
+            rootLiveOverrides.clear();
+            loadRootLiveMetrics();
+            handler.removeCallbacks(rootMetricsLoop);
+            handler.postDelayed(rootMetricsLoop, 8000);
+        }
         addFooter("A grafikonok az alkalmazás futása közben mintavételezett adatokat mutatják.");
     }
 
@@ -435,8 +588,13 @@ public final class MainActivity extends Activity {
         textBlock("CPU INFO", DeviceMetrics.readText("/proc/cpuinfo"));
         addSection("MEMORY & BOOT", "MEMÓRIA ÉS INDÍTÁS");
         textBlock("MEMORY MAP (NON-ROOT VIEW)", DeviceMetrics.readText("/proc/meminfo"));
-        textBlock("BOOT COMMAND LINE", DeviceMetrics.readText("/proc/cmdline"));
-        addFooter("A rendszer által elrejtett mezők üresen maradhatnak. Root nélkül is biztonságos lekérdezés.");
+        textBlock("BOOT COMMAND LINE (APP ACCESS)", DeviceMetrics.readText("/proc/cmdline"));
+        addSection("ROOT-ACCESSIBLE BOOT DATA", "ROOT-OS INDÍTÁSI ADATOK");
+        rootBootView = textBlock("BOOT DIAGNOSTICS", rootGranted
+                ? "Root bootadatok betöltése…" : (rootProbeRunning
+                ? "Root-ellenőrzés folyamatban…" : "Root nélkül egyes kernelindítási adatok nem olvashatók."));
+        if (rootGranted) loadRootBootInfo();
+        addFooter("A rendszer által elrejtett mezők csak igazolt root-hozzáféréssel kérdezhetők le.");
     }
 
     private void showDeviceTree() {
@@ -444,55 +602,62 @@ public final class MainActivity extends Activity {
         addSection("ACTIVE DEVICE TREE", "AKTÍV DEVICE TREE");
         LinearLayout card = panel();
         page.addView(card);
-        String modelPath = "/proc/device-tree/model";
-        String compatiblePath = "/proc/device-tree/compatible";
-        String model = DeviceMetrics.readText(modelPath);
-        String compatible = DeviceMetrics.readText(compatiblePath);
-        if (model.isEmpty()) {
-            modelPath = "/sys/firmware/devicetree/base/model";
-            model = DeviceMetrics.readText(modelPath);
-        }
-        if (compatible.isEmpty()) {
-            compatiblePath = "/sys/firmware/devicetree/base/compatible";
-            compatible = DeviceMetrics.readText(compatiblePath);
-        }
-        infoRow(card, "Model", model.isEmpty() ? attributeAvailability(modelPath) : model.replace('\0', ' '));
-        infoRow(card, "Compatible", compatible.isEmpty() ? attributeAvailability(compatiblePath) : compatible.replace('\0', ' '));
-        byte[] fdt = readBinary("/sys/firmware/fdt", 8 * 1024 * 1024);
-        String parsed = fdt.length > 0 ? DeviceTreeParser.parse(fdt)
-                : "Az aktív FDT blob nem olvasható ezen az Android builden.\nA /proc/device-tree és a sysfs property-k az exportban külön kerülnek gyűjtésre.";
-        textBlock("PARSED FDT PROPERTY TREE", parsed);
-        addFooter("A nézet az élő kernel által átadott fát mutatja. A teljes, azonosítómentes feldolgozás a ZIP-exportban található.");
+        String model = DeviceMetrics.readText("/proc/device-tree/model");
+        if (model.isEmpty()) model = DeviceMetrics.readText("/sys/firmware/devicetree/base/model");
+        String compatible = DeviceMetrics.readText("/proc/device-tree/compatible");
+        if (compatible.isEmpty()) compatible = DeviceMetrics.readText("/sys/firmware/devicetree/base/compatible");
+        rootTreeModelView = infoRow(card, "Model", model.isEmpty()
+                ? (rootGranted ? "Root lekérdezés folyamatban…" : "Root hozzáférés szükséges / nem publikált")
+                : model.replace('\0', ' '));
+        rootTreeCompatibleView = infoRow(card, "Compatible", compatible.isEmpty()
+                ? (rootGranted ? "Root lekérdezés folyamatban…" : "Root hozzáférés szükséges / nem publikált")
+                : compatible.replace('\0', ' '));
+        addSection("LIVE TREE / FDT DATA", "ÉLŐ DEVICE TREE / FDT ADATOK");
+        rootTreeView = textBlock("KERNEL DEVICE TREE INVENTORY",
+                rootGranted ? "Root UID 0 igazolva. Device Tree betöltése…" :
+                        (rootProbeRunning ? "Root-ellenőrzés folyamatban…" :
+                                "A normál alkalmazás-hozzáférés nem látja az aktív Device Tree-t. Root engedélyezése után újra lekérdezhető."));
+        if (rootGranted) loadRootDeviceTree();
+        addFooter("Az FDT blobot elsőként binárisan olvassuk és parse-oljuk. Ha a kernel nem publikál blobot, a /proc/device-tree vagy sysfs property-fákat kérdezzük le.");
     }
 
     private void showDrivers() {
         beginScreen("drivers", "Driverek és modulok");
-        addSection("KERNEL MODULES", "KERNEL MODULOK");
-        textBlock("LOADED MODULES  //  /proc/modules", loadedModulesText());
-        addSection("PLATFORM & BUS DRIVERS", "PLATFORM- ÉS BUSZDRIVEREK");
-        for (String path : new String[]{"/sys/bus/platform/devices", "/sys/bus/i2c/devices",
-                "/sys/bus/spi/devices", "/sys/bus/usb/devices", "/sys/bus/mmc/devices"}) {
-            textBlock(path, listDeviceDirectory(path));
+        if (rootGranted) {
+            addSection("ROOT-VERIFIED LIVE DRIVER INVENTORY", "ROOT-OS ÉLŐ DRIVERLELTÁR");
+            rootDriverView = textBlock("KERNEL MODULES / DEVICE BUSES / DRIVER BINDINGS",
+                    "Root UID 0 igazolva. A kernel- és buszleltár betöltése…");
+            Button refreshDrivers = actionButton("DRIVERLELTÁR FRISSÍTÉSE", false);
+            page.addView(refreshDrivers);
+            refreshDrivers.setOnClickListener(v -> loadRootDriverInventory());
+            loadRootDriverInventory();
+            handler.removeCallbacks(rootDriverLoop);
+            handler.postDelayed(rootDriverLoop, 8000);
+            addSection("INVENTORY NOTES", "LELTÁR MEGJEGYZÉSEK");
+            textBlock("READ-ONLY COLLECTION",
+                    "A lista a futó kernelből származik. A betöltött modulok mellett a beépített drivereket is megjeleníti a busz-regisztráció és az eszközkapcsolatok alapján. "
+                            + "A hiányzó buszok és sysfs mezők kernel-/gyártófüggők.");
+        } else {
+            addSection("ROOT ACCESS REQUIRED", "ROOT-HOZZÁFÉRÉS");
+            rootDriverView = textBlock("PRIVILEGED DRIVER INVENTORY",
+                    rootProbeRunning ? "Root-ellenőrzés folyamatban…" :
+                            "A root-hozzáférés nem igazolt. A védett driver- és moduladatok nem olvashatók az alkalmazás UID-jével.");
+            Button refreshRoot = actionButton("ROOT-ELLENŐRZÉS / ÚJRA", false);
+            page.addView(refreshRoot);
+            refreshRoot.setOnClickListener(v -> checkRootAtStartup());
+            addSection("NON-ROOT VIEW", "ROOT NÉLKÜLI ALAPNÉZET");
+            textBlock("LOADED MODULES  //  /proc/modules", loadedModulesText());
+            for (String path : new String[]{"/sys/bus/platform/devices", "/sys/bus/i2c/devices",
+                    "/sys/bus/spi/devices", "/sys/bus/usb/devices", "/sys/bus/mmc/devices"}) {
+                textBlock(path, listDeviceDirectory(path));
+            }
         }
-        addSection("PRIVILEGED LIVE INVENTORY", "ROOT-OS ÉLŐ DRIVERLELTÁR");
-        rootDriverView = text("Root-állapot ellenőrzése…", MUTED, 11, false);
-        rootDriverView.setTextIsSelectable(true);
-        page.addView(rootDriverView);
-        Button refreshDrivers = actionButton("DRIVERLELTÁR FRISSÍTÉSE", false);
-        page.addView(refreshDrivers);
-        refreshDrivers.setOnClickListener(v -> loadRootDriverInventory());
-        loadRootDriverInventory();
-        handler.removeCallbacks(rootDriverLoop);
-        handler.postDelayed(rootDriverLoop, 8000);
-        addSection("DRIVER INVENTORY", "DRIVERLELTÁR");
-        textBlock("/sys/module", listDirectory("/sys/module"));
-        textBlock("HOZZÁFÉRÉSI MEGJEGYZÉS",
-                "A root-leltár 8 másodpercenként frissül, amíg ez a nézet előtérben van. "
-                        + "A lekérdezések kizárólag olvasási célúak; a nem elérhető kernelinterfészeket külön jelezzük.");
         Button rootExport = actionButton("ROOT-OS KERNELADATOK / ZIP EXPORT", false);
         page.addView(rootExport);
         rootExport.setOnClickListener(v -> showExport());
-        addFooter("A drivernevek, kötött eszközök és modulok a futó kernelből származnak.");
+        addFooter(rootGranted
+                ? "Root UID 0 aktív. Az élő leltár nyolc másodpercenként frissül."
+                : "A root nélküli nézet csak az alkalmazás UID-je által olvasható adatokat mutatja.");
     }
 
     private void showSummary() {
@@ -679,7 +844,7 @@ public final class MainActivity extends Activity {
         page.addView(section);
     }
 
-    private void infoRow(LinearLayout parent, String key, String value) {
+    private TextView infoRow(LinearLayout parent, String key, String value) {
         LinearLayout row = horizontal();
         TextView left = text(key, MUTED, 11, false);
         TextView right = text(value == null || value.isEmpty() ? "N/A" : value, TEXT, 11, true);
@@ -694,9 +859,10 @@ public final class MainActivity extends Activity {
         View divider = new View(this);
         divider.setBackgroundColor(0x22394659);
         parent.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+        return right;
     }
 
-    private void textBlock(String title, String value) {
+    private TextView textBlock(String title, String value) {
         LinearLayout card = panel();
         card.addView(text(title, ORANGE_SOFT, 10, true));
         TextView content = text(value == null || value.isEmpty()
@@ -706,6 +872,7 @@ public final class MainActivity extends Activity {
         content.setPadding(0, dp(8), 0, 0);
         card.addView(content);
         page.addView(card);
+        return content;
     }
 
     private void addFooter(String message) {
