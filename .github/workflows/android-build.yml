@@ -53,18 +53,18 @@ jobs:
       - name: Publish GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.1
-          name: OASYS PortCollector v0.3.1
+          tag_name: v0.3.2
+          name: OASYS PortCollector v0.3.2
           target_commitish: main
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
           body: |
-            OASYS PortCollector v0.3.1 – branding and user-guide update.
+            OASYS PortCollector v0.3.2 – original artwork and launcher branding.
 
-            - Updated PortCollector launcher icon.
-            - Added a Hungarian introduction and user guide to README.
-            - Includes startup root validation and live driver inventory from v0.3.0.
+            - Uses the supplied original PortCollector artwork as the launcher icon, toolbar emblem and home-screen logo.
+            - Adds a validated local WebP Android resource during the Gradle pre-build.
+            - Retains startup root validation and the live driver inventory.
 
             **APK:** Debug-signed build for testing. Physical-device validation with Magisk/KernelSU and OEM kernel interfaces is still required; this is not a production-signed stable release.
           files: release-assets/app-debug.apk
