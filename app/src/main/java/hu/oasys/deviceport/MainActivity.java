@@ -482,6 +482,8 @@ public final class MainActivity extends Activity {
         page.addView(refreshDrivers);
         refreshDrivers.setOnClickListener(v -> loadRootDriverInventory());
         loadRootDriverInventory();
+        handler.removeCallbacks(rootDriverLoop);
+        handler.postDelayed(rootDriverLoop, 8000);
         addSection("DRIVER INVENTORY", "DRIVERLELTÁR");
         textBlock("/sys/module", listDirectory("/sys/module"));
         textBlock("HOZZÁFÉRÉSI MEGJEGYZÉS",
