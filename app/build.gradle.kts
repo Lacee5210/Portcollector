@@ -8,8 +8,8 @@ android {
         applicationId = "hu.oasys.deviceport"
         minSdk = 23
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.0"
+        versionCode = 7
+        versionName = "0.3.1"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
