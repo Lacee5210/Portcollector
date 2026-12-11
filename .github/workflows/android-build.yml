@@ -1,19 +1,56 @@
 name: PortCollector Android build
 on:
   push:
-    branches: [main, "develop/**", "release/**"]
+    branches: [main, "develop/**", "fix/**", "release/**"]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version_name: ${{ steps.app_version.outputs.version_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Restore and verify the original owner-supplied logo
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected='9b8562e7c29fec5503ccdb28600136d284caedaa7d2f8dca8d9f5f1c5b6f3868'
+          if [[ -f .artwork/portcollector-logo-256.webp.b64 ]]; then
+            base64 --decode .artwork/portcollector-logo-256.webp.b64 > /tmp/portcollector-logo.webp
+            printf '%s  %s\n' "$expected" /tmp/portcollector-logo.webp | sha256sum --check
+            mkdir -p docs/images app/src/main/res/mipmap-nodpi
+            cp /tmp/portcollector-logo.webp docs/images/portcollector-logo.webp
+            cp /tmp/portcollector-logo.webp app/src/main/res/mipmap-nodpi/portcollector_icon.webp
+          elif [[ -f docs/images/portcollector-logo.webp && -f app/src/main/res/mipmap-nodpi/portcollector_icon.webp ]]; then
+            printf '%s  %s\n' "$expected" docs/images/portcollector-logo.webp | sha256sum --check
+          else
+            echo "Original PortCollector artwork is missing." >&2
+            exit 1
+          fi
+          cmp docs/images/portcollector-logo.webp app/src/main/res/mipmap-nodpi/portcollector_icon.webp
+          git add -f docs/images/portcollector-logo.webp app/src/main/res/mipmap-nodpi/portcollector_icon.webp
+          git rm -f --ignore-unmatch .artwork/portcollector-logo-256.webp.b64
+          git rm -f --ignore-unmatch docs/images/portcollector-logo.svg
+          git rm -f --ignore-unmatch app/src/main/res/mipmap-nodpi/ic_launcher.png
+          git rm -f --ignore-unmatch app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          git rm -f --ignore-unmatch app/src/main/res/drawable/portcollector_launcher.xml
+      - name: Read Android app version
+        id: app_version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(awk -F '"' '/versionName[[:space:]]*=/ { print $2; exit }' app/build.gradle.kts)"
+          if [[ -z "$version" ]]; then
+            echo "Could not read versionName from app/build.gradle.kts" >&2
+            exit 1
+          fi
+          echo "version_name=$version" >> "$GITHUB_OUTPUT"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -37,9 +74,19 @@ jobs:
           name: portcollector-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Commit restored original logo assets
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Use the exact owner-supplied PortCollector logo"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
 
   publish-release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -50,21 +97,33 @@ jobs:
         with:
           name: portcollector-debug-apk
           path: release-assets
+      - name: Add a build-numbered APK alongside the latest APK
+        env:
+          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          cp release-assets/app-debug.apk "release-assets/PortCollector-v${VERSION_NAME}-build-${RUN_NUMBER}.apk"
       - name: Publish GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.1
-          name: OASYS PortCollector v0.3.1
-          target_commitish: main
+          tag_name: v${{ needs.build.outputs.version_name }}
+          name: OASYS PortCollector v${{ needs.build.outputs.version_name }}
+          target_commitish: ${{ github.sha }}
           prerelease: true
           make_latest: false
+          overwrite_files: true
           fail_on_unmatched_files: true
           body: |
-            OASYS PortCollector v0.3.1 – branding and user-guide update.
+            OASYS PortCollector v${{ needs.build.outputs.version_name }} – automated build release.
 
-            - Updated PortCollector launcher icon.
-            - Added a Hungarian introduction and user guide to README.
-            - Includes startup root validation and live driver inventory from v0.3.0.
+            - Includes the latest successful Android build from this repository.
+            - Retains the exact owner-supplied logo in the README and Android launcher icon.
+            - Includes root-verified, read-only driver, bus, Device Tree and live diagnostic improvements.
+
+            Build number: ${{ github.run_number }}
+            Source commit: ${{ github.sha }}
 
             **APK:** Debug-signed build for testing. Physical-device validation with Magisk/KernelSU and OEM kernel interfaces is still required; this is not a production-signed stable release.
-          files: release-assets/app-debug.apk
+          files: |
+            release-assets/app-debug.apk
+            release-assets/PortCollector-v${{ needs.build.outputs.version_name }}-build-${{ github.run_number }}.apk

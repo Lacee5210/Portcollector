@@ -102,14 +102,14 @@ public final class DeviceTreeParser {
     private static int align4(int value) { return (value + 3) & ~3; }
 
     private static String buildPath(Deque<String> nodes) {
-        if (nodes.isEmpty()) return "/";
+        if (nodes.isEmpty()) return "";
         StringBuilder result = new StringBuilder();
         Object[] parts = nodes.toArray();
         for (int i = parts.length - 1; i >= 0; i--) {
             String name = String.valueOf(parts[i]);
             if (!name.isEmpty()) result.append('/').append(name);
         }
-        return result.length() == 0 ? "/" : result.toString();
+        return result.toString();
     }
 
     private static String renderValue(String propertyName, byte[] value) {

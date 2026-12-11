@@ -1,7 +1,7 @@
 # OASYS PortCollector
 
 <p align="center">
-  <img src="docs/images/portcollector-logo.svg" alt="OASYS PortCollector logo: Android phone, processor and firmware layers inside an orange and white compass" width="540">
+  <img src="docs/images/portcollector-logo.webp" alt="The original OASYS PortCollector logo supplied by the project owner" width="520">
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 
 | Project details | |
 |---|---|
-| Current version | **0.3.1** |
+| Current version | **0.3.3** |
 | Android compatibility | Android 6.0+ (API 23+) |
 | Application ID | `hu.oasys.deviceport` |
 | Primary use | Hardware and kernel data collection for Android ROM, UEFI and Linux kernel porting |
@@ -40,7 +40,7 @@ The live monitor displays available runtime information, including:
 - GPU load, when the vendor kernel exposes a readable metric.
 - Thermal zones and battery temperature, charge level and voltage.
 - Internal storage usage, network throughput and system uptime.
-- Standard telemetry refreshes approximately every 1.2 seconds while the app is active.
+- Standard telemetry refreshes approximately every 1.2 seconds. With root granted, GPU load, thermal zones and CPU frequency are supplemented by privileged kernel reads.
 
 Not every vendor kernel exposes every metric. Values that cannot be read are reported as unavailable rather than being guessed.
 
@@ -48,7 +48,7 @@ Not every vendor kernel exposes every metric. Values that cannot be read are rep
 
 PortCollector checks for root access when the application starts by executing `su -c id -u`. Root is considered available only when the command exits successfully and returns exactly `0`. The presence of an `su` binary alone is not treated as proof of root access.
 
-After root access has been granted by the installed root manager, the **Drivers and Modules** screen can display an extended live inventory:
+After root access has been granted by the installed root manager, the **Drivers and Modules** screen uses a dedicated root-verified read-only query to display:
 
 - Loaded kernel modules from `/proc/modules`.
 - Registered bus drivers and their associated kernel modules.
@@ -57,7 +57,7 @@ After root access has been granted by the installed root manager, the **Drivers 
 - Platform, I2C, SPI, USB, MMC, PCI, MIPI-DSI, IIO, AMBA, CoreSight, firmware, serio and virtio buses.
 - Thermal zones, devfreq/GPU information and power-supply status.
 
-The privileged driver inventory refreshes every eight seconds while the Drivers screen is in the foreground. Data availability depends on the device kernel, Android version and SELinux policy; root access does not guarantee that every kernel interface is exposed.
+The privileged driver inventory refreshes every eight seconds while the Drivers screen is in the foreground. Optional sysfs attributes no longer cause an otherwise successful partial inventory to be marked as a failed command. Data availability still depends on the device kernel, Android version and SELinux policy.
 
 ### Hardware and firmware-porting information
 
@@ -70,6 +70,18 @@ The collector can gather available information about:
 - Sensors, cameras, media codecs, display and input devices.
 - Thermal, power, regulator, devfreq and storage components.
 - Android HAL, VINTF and system services.
+- Boot command line, bootconfig and kernel version when root access exposes them.
+
+### Device Tree / FDT inspection
+
+The Device Tree screen now follows this read order:
+
+1. Try to read and parse the active binary FDT blob using root access.
+2. If the kernel does not expose a single FDT blob, enumerate the live `/proc/device-tree` or `/sys/firmware/devicetree/base` property tree.
+3. Decode string properties and preserve binary properties as hexadecimal data.
+4. Skip identity-like property names such as serial, MAC and IMEI fields.
+
+The on-screen preview is size-limited to keep the interface responsive. The ZIP collection remains the place for the complete porting profile.
 
 ### Porting profile export
 
@@ -86,7 +98,7 @@ Raw block-partition contents are not included.
 3. Launch **OASYS PortCollector**.
 4. The app checks root access during startup. On a rooted device, Magisk, KernelSU or another root manager may display its normal authorization prompt.
 
-> The published v0.3.1 APK is a debug-signed pre-release intended for testing. It is not signed with a production release key.
+> The published APK is a debug-signed pre-release intended for testing. It is not signed with a production release key.
 
 ### 2. Configure root access
 
@@ -98,9 +110,9 @@ Raw block-partition contents are not included.
 ### 3. View live device information
 
 - Open **Live System Monitor** to view CPU, RAM, GPU, temperature, battery, storage and network metrics.
-- Open **Device Information** for Android build, SoC, CPU and memory details.
-- Open **Device Tree / FDT** to inspect the device tree exposed by the running kernel.
-- Open **Drivers and Modules** to inspect loaded modules, bus devices and driver bindings. When root is granted, the privileged inventory refreshes automatically.
+- Open **Device Information** for Android build, SoC, CPU, memory and root-readable boot details.
+- Open **Device Tree / FDT** to inspect the device tree exposed by the running kernel. Root access enables the binary FDT read attempt and the live sysfs/procfs property-tree fallback.
+- Open **Drivers and Modules** to inspect loaded modules, bus devices and driver bindings. When root is granted, the app replaces the restricted non-root list with the actual privileged inventory.
 
 The current application interface uses Hungarian labels. Screen names and status messages in this English guide are translated equivalents; the wording shown on your device may therefore be different.
 
@@ -119,10 +131,16 @@ The file `00_report/collection_report.txt` summarizes what was collected and wha
 | Issue | What to check |
 |---|---|
 | Root is reported as unavailable | Check the app's authorization in Magisk, KernelSU or your root manager, then run the root check again. |
-| The driver inventory is restricted | Confirm root access. Some kernel and SELinux configurations still restrict access to procfs or sysfs interfaces. |
+| The driver inventory is restricted | Confirm that the home screen reports UID 0. The Drivers screen uses a separate root-verified command after that check. |
+| The Device Tree screen has no data | Some kernels do not expose a raw FDT blob. The app then attempts a live property-tree read from procfs/sysfs. If neither interface is published, the kernel does not expose the active tree to userspace. |
 | GPU load is unavailable | The vendor kernel may not expose a generic GPU-load metric. |
+| Thermal data is unavailable | The kernel may hide thermal zones or expose only the battery temperature. |
 | A bus or component is missing | The device may not contain that component, or the kernel may not publish its interface. |
 | ZIP export does not complete | Check that the selected destination folder is writable and try again. |
+
+### About the red “GoogleKeyState: fail” text
+
+This message is not generated by PortCollector. It is a MediaTek/vendor firmware attestation-key status overlay that can remain visible over other applications. PortCollector cannot repair or safely hide a missing factory attestation key. Do not edit vendor build properties or write arbitrary key files to try to remove it; use the correct device-specific factory firmware/service procedure.
 
 ## Privacy and safety
 
@@ -132,6 +150,10 @@ The file `00_report/collection_report.txt` summarizes what was collected and wha
 - It does not read raw block partitions, user data, photos, application data or keystores.
 - Serial numbers, IMEI/MEID values, MAC addresses and credential-like strings are redacted from exported text where detected.
 - The user chooses where the ZIP archive is saved.
+
+## Automated releases
+
+Every successful push build on `main`, `develop/**`, `fix/**` or `release/**`, and every manual workflow run, publishes its APK to the GitHub pre-release matching the app's `versionName`. The release keeps an always-current `app-debug.apk` and a separate build-numbered APK for each published build. Pull-request runs remain validation-only and do not publish unreviewed code as a release.
 
 ## Build from source
 
