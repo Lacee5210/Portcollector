@@ -68,11 +68,21 @@ jobs:
           gradle-version: "8.10.2"
       - name: Run unit tests and build debug APK
         run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+      - name: Generate APK checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          cat "$apk.sha256"
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: portcollector-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
           if-no-files-found: error
       - name: Commit restored original logo assets
         if: github.event_name == 'push'
@@ -102,7 +112,12 @@ jobs:
           VERSION_NAME: ${{ needs.build.outputs.version_name }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          cp release-assets/app-debug.apk "release-assets/PortCollector-v${VERSION_NAME}-build-${RUN_NUMBER}.apk"
+          set -euo pipefail
+          versioned="release-assets/PortCollector-v${VERSION_NAME}-build-${RUN_NUMBER}.apk"
+          cp release-assets/app-debug.apk "$versioned"
+          sha256sum release-assets/app-debug.apk > release-assets/app-debug.apk.sha256
+          sha256sum "$versioned" > "$versioned.sha256"
+          ls -lh release-assets
       - name: Publish GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
@@ -126,4 +141,6 @@ jobs:
             **APK:** Debug-signed build for testing. Physical-device validation with Magisk/KernelSU and OEM kernel interfaces is still required; this is not a production-signed stable release.
           files: |
             release-assets/app-debug.apk
+            release-assets/app-debug.apk.sha256
             release-assets/PortCollector-v${{ needs.build.outputs.version_name }}-build-${{ github.run_number }}.apk
+            release-assets/PortCollector-v${{ needs.build.outputs.version_name }}-build-${{ github.run_number }}.apk.sha256

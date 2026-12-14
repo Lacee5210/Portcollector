@@ -16,7 +16,7 @@
 
 | Project details | |
 |---|---|
-| Current version | **0.3.3** |
+| Current version | **0.3.4** |
 | Android compatibility | Android 6.0+ (API 23+) |
 | Application ID | `hu.oasys.deviceport` |
 | Primary use | Hardware and kernel data collection for Android ROM, UEFI and Linux kernel porting |
@@ -86,6 +86,10 @@ The on-screen preview is size-limited to keep the interface responsive. The ZIP 
 ### Porting profile export
 
 The ZIP export stores collected data in a folder selected by the user through the Android document picker. The archive includes a collection report describing the captured data and any access limitations.
+
+The Armor 8 validation profile also stores a structured `boot_validation/android_boot_storage.json` report. It captures the Android-visible bootloader, AVB/vbmeta and slot properties, by-name partition directory inventory, block-device geometry, MMC/eMMC metadata, and explicit access/availability states. Root-approved collection adds a read-only storage sysfs snapshot. Unit-specific MMC CID/serial identifiers and raw block contents are excluded.
+
+The ZIP also contains a Fastboot follow-up guide. Fastboot `getvar` values must be collected separately from a host while the phone is manually in Fastboot mode; the app never reboots the device or invokes Fastboot.
 
 Raw block-partition contents are not included.
 
