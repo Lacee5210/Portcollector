@@ -737,7 +737,9 @@ public final class MainActivity extends Activity {
         LinearLayout categories = panel();
         page.addView(categories);
         for (String value : new String[]{
-                "Android build és system property-k",
+                "Android build, system property-k és boardazonosítás",
+                "Bootloader / AVB / vbmeta / slot runtime property-k",
+                "Partíciónevek, block eszközök és eMMC/MMC metaadatok",
                 "CPU-topológia, órajelek, RAM és GPU",
                 "Device Tree / FDT strukturált export",
                 "platform / I2C / SPI / USB / MMC eszközök",
@@ -765,6 +767,10 @@ public final class MainActivity extends Activity {
                 + "a root nélküli adatok továbbra is menthetők.",
                 MUTED, 11, false);
         page.addView(rootNote);
+        TextView validationNote = text("Armor 8 validáció: a ZIP elmenti az Android által publikált AVB / bootloader / slot jelzéseket, a by-name partíciólistát és az eMMC/MMC metaadatokat. A tényleges Fastboot getvar adatokhoz külön host oldali gyűjtés szükséges; az alkalmazás nem vált át Fastboot módba.",
+                ORANGE_SOFT, 11, false);
+        validationNote.setPadding(0, dp(8), 0, dp(8));
+        page.addView(validationNote);
 
         Button choose = actionButton("⌁  MENTÉSI KÖNYVTÁR KIVÁLASZTÁSA", false);
         page.addView(choose);

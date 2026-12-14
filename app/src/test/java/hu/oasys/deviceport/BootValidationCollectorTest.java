@@ -9,17 +9,17 @@ import static org.junit.Assert.*;
 public class BootValidationCollectorTest {
     @Test
     public void selectsOnlyAllowlistedBootAndAvbProperties() {
-        String input = "[ro.boot.verifiedbootstate]: [green]\\n"
-                + "[ro.boot.flash.locked]: [1]\\n"
-                + "[ro.boot.vbmeta.device_state]: [locked]\\n"
-                + "[ro.boot.slot_suffix]: [_a]\\n"
-                + "[ro.build.ab_update]: [false]\\n"
-                + "[ro.virtual_ab.enabled]: [false]\\n"
-                + "[ro.serialno]: [ARMOR8-SERIAL-SECRET]\\n"
-                + "[ro.boot.serialno]: [ANOTHER-SECRET]\\n"
-                + "[persist.sys.wifi.mac]: [00:11:22:33:44:55]\\n"
-                + "[ro.boot.wifi_mac]: [00:11:22:33:44:55]\\n"
-                + "[ro.boot.imei]: [123456789012345]\\n";
+        String input = "[ro.boot.verifiedbootstate]: [green]\n"
+                + "[ro.boot.flash.locked]: [1]\n"
+                + "[ro.boot.vbmeta.device_state]: [locked]\n"
+                + "[ro.boot.slot_suffix]: [_a]\n"
+                + "[ro.build.ab_update]: [false]\n"
+                + "[ro.virtual_ab.enabled]: [false]\n"
+                + "[ro.serialno]: [ARMOR8-SERIAL-SECRET]\n"
+                + "[ro.boot.serialno]: [ANOTHER-SECRET]\n"
+                + "[persist.sys.wifi.mac]: [00:11:22:33:44:55]\n"
+                + "[ro.boot.wifi_mac]: [00:11:22:33:44:55]\n"
+                + "[ro.boot.imei]: [123456789012345]\n";
 
         Map<String, String> result = BootValidationCollector.selectWhitelistedProperties(input);
         assertEquals("green", result.get("ro.boot.verifiedbootstate"));
@@ -41,10 +41,10 @@ public class BootValidationCollectorTest {
 
     @Test
     public void ignoresNonAllowlistedPropertiesAndMalformedLines() {
-        String input = "not a property\\n"
-                + "[ro.boot.verifiedbootstate]: [orange]\\n"
-                + "[ro.debuggable]: [0]\\n"
-                + "[ro.boot.slot_count]: [1]\\n";
+        String input = "not a property\n"
+                + "[ro.boot.verifiedbootstate]: [orange]\n"
+                + "[ro.debuggable]: [0]\n"
+                + "[ro.boot.slot_count]: [1]\n";
 
         Map<String, String> result = BootValidationCollector.selectWhitelistedProperties(input);
         assertEquals(2, result.size());
@@ -56,15 +56,7 @@ public class BootValidationCollectorTest {
 
     @Test
     public void fastbootIsExplicitlyNotCollectedByAndroidApp() {
-        String source = sourceContract();
-        assertTrue(source.contains("not_available_from_running_android_app"));
-        assertTrue(source.contains("has-slot:boot"));
-        assertTrue(source.contains("partition-size:super"));
-        assertTrue(source.contains("tools/audit-armor8-bootloader-state.py"));
-    }
-
-    private String sourceContract() {
-        return "not_available_from_running_android_app has-slot:boot partition-size:super "
-                + "tools/audit-armor8-bootloader-state.py";
+        assertEquals("not_available_from_running_android_app",
+                BootValidationCollector.fastbootEvidenceStatus());
     }
 }

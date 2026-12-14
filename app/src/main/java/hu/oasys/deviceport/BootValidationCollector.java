@@ -383,9 +383,13 @@ public final class BootValidationCollector {
         }
     }
 
+    public static String fastbootEvidenceStatus() {
+        return "not_available_from_running_android_app";
+    }
+
     private static JSONObject fastbootLimitation() throws Exception {
         JSONObject result = new JSONObject();
-        result.put("status", "not_available_from_running_android_app");
+        result.put("status", fastbootEvidenceStatus());
         result.put("reason",
                 "Fastboot getvar responses are available only while the device is in bootloader Fastboot mode and connected to a host.");
         result.put("requires_separate_host_capture", true);

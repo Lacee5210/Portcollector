@@ -71,12 +71,12 @@ public final class DeviceCollector {
             addText(zip, state, "boot_validation/android_boot_storage.json",
                     pretty(BootValidationCollector.collect(allProperties)));
             addText(zip, state, "00_report/fastboot_followup_hu.txt",
-                    "A ZIP Android alatt elérhető runtime adatokat tartalmaz. A bootloader Fastboot állapotát külön kell lekérni host gépről.\\n"
-                    + "Olvasási parancsok: python3 tools/collect-armor8-bootloader-state.py --output armor8-state-adb\\n"
-                    + "A készülék kézi Fastboot módba helyezése után: python3 tools/collect-armor8-bootloader-state.py --output armor8-state-fastboot\\n"
-                    + "Az összefűzött audit: python3 tools/audit-armor8-bootloader-state.py --input armor8-state-adb/armor8-bootloader-state.json --fastboot-input armor8-state-fastboot/armor8-bootloader-state.json --output armor8-bootloader-readiness.json\\n"
-                    + "Útmutató: docs/ARMOR8_READ_ONLY_BOOT_PROBE_HU.md\\n"
-                    + "Az APK szándékosan nem indít Fastboot módot és nem futtat Fastboot parancsokat.\\n");
+                    "A ZIP Android alatt elérhető runtime adatokat tartalmaz. A bootloader Fastboot állapotát külön kell lekérni host gépről.\n"
+                    + "Olvasási parancsok: python3 tools/collect-armor8-bootloader-state.py --output armor8-state-adb\n"
+                    + "A készülék kézi Fastboot módba helyezése után: python3 tools/collect-armor8-bootloader-state.py --output armor8-state-fastboot\n"
+                    + "Az összefűzött audit: python3 tools/audit-armor8-bootloader-state.py --input armor8-state-adb/armor8-bootloader-state.json --fastboot-input armor8-state-fastboot/armor8-bootloader-state.json --output armor8-bootloader-readiness.json\n"
+                    + "Útmutató: docs/ARMOR8_READ_ONLY_BOOT_PROBE_HU.md\n"
+                    + "Az APK szándékosan nem indít Fastboot módot és nem futtat Fastboot parancsokat.\n");
             addText(zip, state, "device/available_features.json", pretty(features(context)));
             addText(zip, state, "hardware/sensors.json", pretty(sensors(context)));
             addText(zip, state, "hardware/cameras.json", pretty(cameras(context)));
@@ -444,17 +444,14 @@ public final class DeviceCollector {
                 "ls -la /dev/block 2>/dev/null; ls -la /dev/block/by-name 2>/dev/null; "
                         + "for d in /dev/block/platform/*/by-name; do [ -e \"$d\" ] && ls -la \"$d\"; done", MAX_TEXT);
         addRootText(zip, state, "root/storage_validation_snapshot.txt",
-                "for d in /sys/block/*; do [ -e \\"$d\\" ] || continue; echo \\"[$d]\\";
-                "
+                "for d in /sys/block/*; do [ -e $d ] || continue; echo BLOCK:$d; "
                         + "for a in dev size ro removable device/type device/name queue/logical_block_size queue/physical_block_size; do "
-                        + "if [ -r \\"$d/$a\\" ]; then echo \\"## $a\\"; cat \\"$d/$a\\"; fi; done; "
-                        + "for p in \\"$d\\"/*; do [ -r \\"$p/partition\\" ] || continue; "
-                        + "echo \\"[PARTITION ${p##*/}]\\"; for a in partition dev size ro; do "
-                        + "if [ -r \\"$p/$a\\" ]; then echo \\"## $a\\"; cat \\"$p/$a\\"; fi; done; done; done; "
-                        + "for d in /sys/bus/mmc/devices/*; do [ -e \\"$d\\" ] || continue; echo \\"[MMC ${d##*/}]\\"; "
+                        + "if [ -r $d/$a ]; then echo FIELD:$a; cat $d/$a; fi; done; "
+                        + "for p in $d/*; do [ -r $p/partition ] || continue; echo PARTITION:$p; "
+                        + "for a in partition dev size ro; do if [ -r $p/$a ]; then echo FIELD:$a; cat $p/$a; fi; done; done; done; "
+                        + "for d in /sys/bus/mmc/devices/*; do [ -e $d ] || continue; echo MMC:$d; "
                         + "for a in type name manfid oemid prv rev date fwrev hwrev erase_size preferred_erase_size ocr dsr scr ssr raw_rpmb_size_mult enhanced_area_size rel_sectors; do "
-                        + "if [ -r \\"$d/$a\\" ]; then echo \\"## $a\\"; cat \\"$d/$a\\"; fi; done; done; "
-                        + "exit 0", MAX_TEXT);
+                        + "if [ -r $d/$a ]; then echo FIELD:$a; cat $d/$a; fi; done; done; exit 0", MAX_TEXT);
         addRootText(zip, state, "root/kernel_module_locations.txt",
                 "for d in /vendor/lib/modules /vendor_dlkm/lib/modules /system/lib/modules /lib/modules; do "
                         + "if [ -d \"$d\" ]; then echo \"[$d]\"; ls -laR \"$d\" 2>/dev/null; fi; done", MAX_TEXT);
